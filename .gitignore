@@ -1,0 +1,7 @@
+.sspanel-media.json
+.media_unlock.config
+*.lock
+__pycache__/
+*.pyc
+releases/
+current
