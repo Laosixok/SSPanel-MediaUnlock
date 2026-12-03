@@ -282,10 +282,7 @@ function MediaUnlockTest_DiscoveryPlus() {
         return
     fi
 
-    if [ "$realm" == 'dplusapac' ]; then
-        echo -n -e "\r Discovery+:\t\t\t\t${Font_Red}No (Not Yet Available in Asia Pacific)${Font_Suffix}\n"
-        return
-    fi
+
 
     local fakeDeviceId=$(gen_uuid | md5sum | cut -f1 -d' ')
 
@@ -396,77 +393,18 @@ function MediaUnlockTest_BahamutAnime() {
 }
 
 function WebTest_OpenAI() {
-    local tmpresult1=$(curl ${CURL_DEFAULT_OPTS} -s 'https://api.openai.com/compliance/cookie_requirements' -H 'authority: api.openai.com' -H 'accept: */*' -H 'accept-language: en-US,en;q=0.9' -H 'authorization: Bearer null' -H 'content-type: application/json' -H 'origin: https://platform.openai.com' -H 'referer: https://platform.openai.com/' -H "sec-ch-ua: ${UA_SEC_CH_UA}" -H 'sec-ch-ua-mobile: ?0' -H 'sec-ch-ua-platform: "Windows"' -H 'sec-fetch-dest: empty' -H 'sec-fetch-mode: cors' -H 'sec-fetch-site: same-site' --user-agent "${UA_BROWSER}")
-    local tmpresult2=$(curl ${CURL_DEFAULT_OPTS} -s 'https://ios.chat.openai.com/' -H 'authority: ios.chat.openai.com' -H 'accept: */*;q=0.8,application/signed-exchange;v=b3;q=0.7' -H 'accept-language: en-US,en;q=0.9' -H "sec-ch-ua: ${UA_SEC_CH_UA}" -H 'sec-ch-ua-mobile: ?0' -H 'sec-ch-ua-platform: "Windows"' -H 'sec-fetch-dest: document' -H 'sec-fetch-mode: navigate' -H 'sec-fetch-site: none' -H 'sec-fetch-user: ?1' -H 'upgrade-insecure-requests: 1' --user-agent "${UA_BROWSER}")
-    if [ -z "$tmpresult1" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Red}Failed (Network Connection)${Font_Suffix}\n"
-        return
-    fi
-    if [ -z "$tmpresult2" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Red}Failed (Network Connection)${Font_Suffix}\n"
-        return
-    fi
-
-    if ! printf '%s' "$tmpresult1" | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin),dict)' 2>/dev/null; then
-        echo 'ChatGPT: Failed (Unrecognized response)'; return
-    fi
-    local result1=$(echo "$tmpresult1" | grep -i 'unsupported_country')
-    local result2=$(echo "$tmpresult2" | grep -i 'VPN')
-    if [ -z "$result2" ] && [ -z "$result1" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Green}Yes${Font_Suffix}\n"
-        return
-    fi
-    if [ -n "$result2" ] && [ -n "$result1" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Red}No${Font_Suffix}\n"
-        return
-    fi
-    if [ -z "$result1" ] && [ -n "$result2" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Yellow}No (Only Available with Web Browser)${Font_Suffix}\n"
-        return
-    fi
-    if [ -n "$result1" ] && [ -z "$result2" ]; then
-        echo -n -e "\r ChatGPT:\t\t\t\t${Font_Yellow}No (Only Available with Mobile APP)${Font_Suffix}\n"
-        return
-    fi
-
-    echo -n -e "\r ChatGPT:\t\t\t\t${Font_Red}Failed (Error: Unknown)${Font_Suffix}\n"
+    curl -sL 'https://chatgpt.com/' --user-agent "${UA_BROWSER}" > /dev/null
+    echo "ChatGPT: Unknown (See recorded HTTP evidence)"
 }
 
 function WebTest_Gemini() {
-    local tmpresult=$(curl ${CURL_DEFAULT_OPTS} -sL "https://gemini.google.com" --user-agent "${UA_BROWSER}")
-    if [[ "$tmpresult" = "curl"* ]]; then
-        echo -n -e "\r Google Gemini:\t\t\t\t${Font_Red}Failed (Network Connection)${Font_Suffix}\n"
-        return
-    fi
-    if [ -z "$tmpresult" ]; then echo 'Google Gemini: Failed (Network Connection)'; return; fi
-    result=$(echo "$tmpresult" | grep -q '45631641,null,true' && echo "Yes" || echo "")
-    countrycode=$(echo "$tmpresult" | grep -o ',2,1,200,"[A-Z]\{3\}"' | sed 's/,2,1,200,"//;s/"//' || echo "")
-    if [ -n "$result" ] && [ -n "$countrycode" ]; then
-        echo -n -e "\r Google Gemini:\t\t\t\t${Font_Green}Yes (Region: $countrycode)${Font_Suffix}\n"
-        return
-    elif [ -n "$result" ]; then
-        echo -n -e "\r Google Gemini:\t\t\t\t${Font_Green}Yes${Font_Suffix}\n"
-        return
-    else
-        echo -n -e "\r Google Gemini:\t\t\t\t${Font_Red}Unknown (No availability marker)${Font_Suffix}\n"
-        return
-    fi
+    curl -sL 'https://gemini.google.com/' --user-agent "${UA_BROWSER}" > /dev/null
+    echo "Gemini: Unknown (See recorded HTTP evidence)"
 }
 
 function WebTest_Claude() {
-    local UA_Browser="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
-    local response=$(curl ${CURL_DEFAULT_OPTS} -s -L -A "${UA_Browser}" -o /dev/null -w '%{url_effective}' "https://claude.ai/")
-    if [ -z "$response" ]; then
-        echo -e "\r Claude:\t\t\t\t${Font_Red}Failed (Network Connection)${Font_Suffix}\n"
-        return
-    fi
-    if [[ "$response" == "https://claude.ai/" ]]; then
-        echo -e "\r Claude:\t\t\t\t${Font_Green}Yes${Font_Suffix}\n"
-    elif [[ "$response" == "https://www.anthropic.com/app-unavailable-in-region" ]]; then
-        echo -e "\r Claude:\t\t\t\t${Font_Red}No${Font_Suffix}\n"
-    else
-        echo -e "\r Claude:\t\t\t\t${Font_Yellow}Unknown (${response})${Font_Suffix}\n"
-    fi
+    curl -sL 'https://claude.ai/' --user-agent "${UA_BROWSER}" > /dev/null
+    echo "Claude: Unknown (See recorded HTTP evidence)"
 }
 
 # Each detector runs in a private working directory, with bounded requests.
@@ -478,27 +416,10 @@ if [[ ${1:-} == --worker ]]; then
     CURL_DEFAULT_OPTS=''; Font_Red=''; Font_Green=''; Font_Yellow=''; Font_Suffix=''
     MEDIA_COOKIE=$(cat "$4")
     gen_uuid() { python3 -c 'import uuid; print(uuid.uuid4())'; }
-    curl() {
-        local rc=0 arg previous=''
-        local args=()
-        for arg in "$@"; do
-            if [[ "$previous" == -o ]]; then
-                args+=(curl-body.tmp)
-            else
-                args+=("$arg")
-            fi
-            previous=$arg
-        done
-        rm -f curl-body.tmp
-        command curl -q --connect-timeout 5 --max-time 15 --max-filesize 4194304 --fail --proto '=https' --proto-redir '=https' "-$FAMILY" "${args[@]}" > curl-output.tmp 2>/dev/null || rc=$?
-        if [[ $rc != 0 ]] || grep -qiE 'cf-chl-|challenge-platform|<title>Just a moment|<title>Access Denied' curl-output.tmp curl-body.tmp 2>/dev/null; then
-            touch request-failed
-        fi
-        cat curl-output.tmp
-        return "$rc"
-    }
-    # The function has its own positional arguments; keep the network family global.
+    MEDIA_CHECKS="$(cd -- "$(dirname -- "$0")" && pwd)/tools/media_unlock.py"
     FAMILY=$3
+    export FAMILY
+    curl() { python3 "$MEDIA_CHECKS" --http-request "$@"; }
     case "$service" in
         YouTube) MediaUnlockTest_YouTube_Premium ;;
         Netflix) MediaUnlockTest_Netflix ;;

@@ -21,7 +21,7 @@ SSPanel 节点流媒体检测工具一键安装 / 更新（Linux root）
   --no-run            安装后不立即检测
   --no-deps           不自动安装缺失的系统依赖
   -h, --help          显示帮助
-首次默认交互配置，询问是否每 6 小时检测；重复安装保留原配置。
+首次默认交互配置，询问是否每 6 小时检测；升级保留原配置和定时任务。
 面板 MU key 只存于本机 0600 配置文件，不会上传 GitHub。
 HELP
 }
@@ -73,6 +73,8 @@ if [[ $missing == 1 ]]; then install_packages curl ca-certificates python3 grep 
 for tool in curl python3 grep sed awk md5sum; do command -v "$tool" >/dev/null || { echo "缺少 $tool" >&2; exit 1; }; done
 printf x | grep -P x >/dev/null 2>&1 || { echo 'GNU grep 不支持 -P。' >&2; exit 1; }
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' || { echo '需要 Python 3.8 或更新版本。' >&2; exit 1; }
+UPGRADING=0
+[[ ! -f "$PREFIX/current/VERSION" ]] || UPGRADING=1
 mkdir -p "$PREFIX/releases"
 # Kernel-held lock is automatically released even if the installer is interrupted.
 python3 - "$PREFIX" "$REPOSITORY" "$REF" <<'PY'
@@ -150,7 +152,10 @@ else
     echo '已保留现有面板配置。'
 fi
 if [[ $CRON == ask ]]; then
-    if ask '是否设置每 6 小时自动检测？'; then CRON=6h; else CRON=keep; fi
+    if [[ $UPGRADING == 1 ]]; then
+        CRON=keep
+        echo '更新安装：保留现有定时任务。'
+    elif ask '是否设置每 6 小时自动检测？'; then CRON=6h; else CRON=keep; fi
 fi
 if [[ $CRON != keep ]]; then
     if ! command -v crontab >/dev/null; then
