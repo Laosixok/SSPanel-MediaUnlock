@@ -17,7 +17,7 @@ import tempfile
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urlsplit
 
-VERSION = "2026.12.03.3"
+VERSION = "2026.12.03.4"
 
 
 class Text(HTMLParser):
@@ -134,7 +134,7 @@ DOMAINS = {'YouTube': ('youtube.com',), 'Netflix': ('netflix.com',), 'DisneyPlus
     'Gemini': ('gemini.google.com',), 'Claude': ('claude.ai', 'claude.com', 'anthropic.com')}
 
 
-def classify(service, records, legacy=''):
+def classify_base(service, records, legacy=''):
     if not records:
         return 'Unknown (Detector does not support IPv6)' if 'IPv6 Is Not Currently Supported' in legacy else 'Failed (No HTTP evidence)'
     if any(r.get('curl_code') for r in records):
@@ -247,6 +247,53 @@ def classify(service, records, legacy=''):
                 if match: return 'Yes' + region(match[1]) + ' [episode authorization only]'
         return 'Unknown (Episode authorization not confirmed)'
     return 'Unknown (Unrecognized service result)'
+
+
+# These are service response hints, not an account eligibility verdict.
+REGION_ALIASES = {'CHN': 'CN', 'HKG': 'HK', 'MAC': 'MO', 'TWN': 'TW',
+    'JPN': 'JP', 'SGP': 'SG', 'USA': 'US', 'GBR': 'GB', 'KOR': 'KR',
+    'CAN': 'CA', 'AUS': 'AU', 'DEU': 'DE', 'FRA': 'FR', 'NLD': 'NL',
+    'IND': 'IN', 'RUS': 'RU', 'IRN': 'IR', 'BLR': 'BY', 'CUB': 'CU',
+    'PRK': 'KP', 'SYR': 'SY'}
+
+
+def service_region(service, records):
+    codes = set()
+    for r in records:
+        host = (urlsplit(r.get('url', '')).hostname or '').lower()
+        if r.get('curl_code') or r.get('status') != 200 or challenge(r):
+            continue
+        body = r['body']
+        if service == 'Gemini' and host == 'gemini.google.com':
+            if not re.search(r'<title[^>]*>[^<]*Gemini', body, re.I) or not ('WIZ_global_data' in body or 'AF_initDataCallback' in body):
+                continue
+            found = re.findall(r',2,1,200,"([A-Z]{3})"', body)
+        elif service == 'YouTube' and (host == 'youtube.com' or host.endswith('.youtube.com')):
+            if 'ytcfg.set' not in body and '"INNERTUBE_CONTEXT"' not in body:
+                continue
+            found = re.findall(r'"INNERTUBE_CONTEXT_GL"\s*:\s*"([A-Z]{2})"', body)
+        else:
+            continue
+        codes.update(REGION_ALIASES.get(code, code) for code in found)
+    # Do not pick one arbitrary region if responses disagree.
+    return next(iter(codes)) if len(codes) == 1 else ''
+
+
+def classify(service, records, legacy=''):
+    result = classify_base(service, records, legacy)
+    if service not in ('Gemini', 'YouTube'):
+        return result
+    code = service_region(service, records)
+    if code:
+        # Keep location visible even if availability is unknown or refused.
+        result = re.sub(r' \(Region: [A-Z]{2,3}\)', '', result)
+        if service == 'YouTube' and code == 'CN' and not result.startswith('Failed'):
+            result = 'No (Premium country restriction; location signal only)'
+        suffix = ' (Region: %s) [%s]' % (code, 'Suspected CN routing' if code == 'CN' else 'Non-CN region signal')
+    else:
+        suffix = ' [Region unknown; CN check inconclusive]'
+    # Report values are limited to 200 characters by existing panels.
+    return result[:200 - len(suffix)] + suffix
 
 
 def diagnostics(records):
