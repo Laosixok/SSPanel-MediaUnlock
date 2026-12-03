@@ -17,7 +17,7 @@ import tempfile
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urlsplit
 
-VERSION = "2026.12.03.1"
+VERSION = "2026.12.03.2"
 
 
 class Text(HTMLParser):

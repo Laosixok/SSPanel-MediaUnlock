@@ -77,3 +77,5 @@ bash /opt/sspanel-media/current/install.sh --no-configure --cron keep --no-run
 更新仍运行上面的一键命令。单独运行 `/opt/sspanel-media/media_unlock.sh` 只检测，不会自动下载更新。旧安装器的六个运行文件列表仍兼容新版，旧安装器本身也会随更新替换；不增加必须由旧安装器识别的新依赖文件。配置不需要重新填写，除非显式选择 `--reconfigure`。自定义安装目录时，更新须继续传入相同的 `--prefix`。
 
 版本 `2026.12.03.1` 修正 AI 及其他平台判定，详见 [逐项审查记录](docs/media-unlock/README.md)。HTTP 与脚本回归测试通过不等同于你的节点已经通过平台真人验证；请在对应出口核验实际登录、对话或播放。
+
+版本 `2026.12.03.2` 修复精简 Linux 的 C／ASCII locale 导致中文帮助检查失败的问题；安装器与检测入口显式启用 Python UTF-8，不修改服务器系统 locale。

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Keep Python text I/O independent of minimal Linux C/ASCII locales.
+export PYTHONUTF8=1
 # SPDX-License-Identifier: AGPL-3.0-only
 # Selected detectors adapted from lmc999/RegionRestrictionCheck (AGPL-3.0).
 # See docs/media-unlock/README.md and LICENSE for provenance and modifications.
