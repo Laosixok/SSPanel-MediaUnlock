@@ -81,3 +81,7 @@ bash /opt/sspanel-media/current/install.sh --no-configure --cron keep --no-run
 版本 `2026.12.03.2` 修复精简 Linux 的 C／ASCII locale 导致中文帮助检查失败的问题；安装器与检测入口显式启用 Python UTF-8，不修改服务器系统 locale。
 
 下载排查：失败时显示具体下载地址、HTTP 状态和 curl 错误类型。若 api.github.com 返回 403／429，可用 `--ref 完整40位提交号` 跳过版本 API，仍按提交下载并校验全部文件；此参数不绕过 raw.githubusercontent.com 的连接需求。不关闭 TLS 校验。
+
+### Gemini 入口检测修正（2026.12.03.3）
+
+不再依赖 Google 内部数字实验标记。识别 Gemini 正式应用页面的标题、启动数据、应用根组件及官方脚本，成功时表示网页入口可访问，与 ChatGPT 入口检测口径一致；不代表已验证地区资格、账号登录或实际对话。明确地区拒绝、验证码、HTTP 错误及网络异常仍分别报告。无法识别的页面保留未知，不以 HTTP 200 或静态资源连通直接判为支持。

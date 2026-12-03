@@ -17,7 +17,7 @@ import tempfile
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urlsplit
 
-VERSION = "2026.12.03.2"
+VERSION = "2026.12.03.3"
 
 
 class Text(HTMLParser):
@@ -173,10 +173,16 @@ def classify(service, records, legacy=''):
     if service == 'Claude':
         return 'Unknown (Web entry reachable; sign-in and chat not verified)'
     if service == 'Gemini':
-        if not data and re.search(r'<title[^>]*>[^<]*Gemini', body, re.I) and ('WIZ_global_data' in body or 'AF_initDataCallback' in body) and re.search(r'(?:45631641|45617354)\s*,\s*null\s*,\s*true\b', body):
-            match = re.search(r',2,1,200,"([A-Z]{3})"', body)
-            return 'Yes (Web region marker only%s; account not verified)' % (('; Region: ' + match[1]) if match else '')
-        return 'Unknown (No reliable availability signal; account not verified)'
+        # Internal numeric experiment flags are not a stable region contract.
+        # Recognize the actual web app, reporting the same scope as ChatGPT.
+        title = re.search(r'<title[^>]*>[^<]*Gemini[^<]*</title>', body, re.I)
+        bootstrap = 'WIZ_global_data' in body or 'AF_initDataCallback' in body
+        shell = re.search(r'<(?:chat-app-orchestrator|bard-app|chat-app)\b', body, re.I)
+        bundle = re.search(r'<script\b[^>]*\bsrc=[\"\']https://gemini\.gstatic\.com/[^\"\']*boq-gemini-web-uiserver[^\"\']*[\"\']', body, re.I)
+        html = re.match(r'\s*(?:<!doctype html[^>]*>\s*)?<html\b', body, re.I)
+        if not data and html and title and bootstrap and shell and bundle:
+            return 'Yes (Gemini web entry only; region, login and chat not verified)'
+        return 'Unknown (Gemini app entry not recognized; region and account not verified)'
     if service == 'YouTube':
         if re.search('Premium is not available in your country', visible(body), re.I): return 'No (Premium country restriction)'
         match = re.search(r'"INNERTUBE_CONTEXT_GL"\s*:\s*"([A-Z]{2})"', body)
