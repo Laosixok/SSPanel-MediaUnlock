@@ -85,3 +85,7 @@ bash /opt/sspanel-media/current/install.sh --no-configure --cron keep --no-run
 ### Gemini 入口检测修正（2026.12.03.3）
 
 不再依赖 Google 内部数字实验标记。识别 Gemini 正式应用页面的标题、启动数据、应用根组件及官方脚本，成功时表示网页入口可访问，与 ChatGPT 入口检测口径一致；不代表已验证地区资格、账号登录或实际对话。明确地区拒绝、验证码、HTTP 错误及网络异常仍分别报告。无法识别的页面保留未知，不以 HTTP 200 或静态资源连通直接判为支持。
+
+### 平台地区与疑似送中辅助检查（2026.12.03.4）
+
+Gemini 从其网页启动数据提取地区信号；YouTube 从自身 INNERTUBE_CONTEXT_GL 提取地区信号。CN/CHN 标记 Suspected CN routing，其他已识别地区标记 Non-CN region signal，并输出 Region 代码供面板展示。字段缺失、冲突或验证页面显示地区未知，不推断为未送中。不以一个平台的地区代替另一个平台；这些匿名响应信号不保证登录后的账号地区判断一致。移除 YouTube 请求里固定的旧访客 Cookie，避免固定会话影响地区探测。配套面板补丁显示旗帜、地区代码和中文提示，无需改数据库。
