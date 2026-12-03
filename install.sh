@@ -90,18 +90,33 @@ except BlockingIOError:
     sys.exit('另一个安装进程正在运行，请稍后重试。')
 
 def fetch(url, path):
-    p = subprocess.run(['curl', '-q', '--fail', '--silent', '--show-error', '--location',
+    command = ['curl', '-q', '--fail', '--silent', '--show-error', '--location',
         '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '10',
         '--max-time', '45', '--retry', '2', '--retry-max-time', '60', '--max-filesize', '2097152',
-        '--header', 'User-Agent: SSPanel-MediaUnlock-Installer', '--output', str(path), url],
-        capture_output=True, timeout=75)
+        '--header', 'User-Agent: SSPanel-MediaUnlock-Installer', '--output', str(path),
+        '--write-out', '%{http_code}', url]
+    try:
+        p = subprocess.run(command, capture_output=True, timeout=75)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError('下载超时：' + url + '；原安装未切换。')
     if p.returncode:
-        raise RuntimeError('下载失败：请检查 GitHub 连接或版本参数。原安装未切换。')
+        status = p.stdout.decode(errors='replace').strip()
+        status = status if re.fullmatch('[0-9]{3}', status) else '未知'
+        reason = {5: '代理 DNS 解析失败', 6: 'DNS 解析失败', 7: '连接失败',
+                  22: 'HTTP 请求被拒绝', 28: '连接或传输超时', 35: 'TLS 握手失败',
+                  60: 'TLS 证书校验失败'}.get(p.returncode, '传输失败')
+        hint = '；GitHub API 403/429 可能是共享出口限流，可用 --ref 完整提交号绕过 API' if 'api.github.com/' in url and status in ('403', '429') else ''
+        raise RuntimeError('下载失败：' + url + '；HTTP=' + status + '；curl=' + str(p.returncode)
+                           + '（' + reason + '）' + hint + '。原安装未切换。')
 
 stage = Path(tempfile.mkdtemp(prefix='.staging-', dir=prefix / 'releases'))
 try:
-    fetch('https://api.github.com/repos/' + repo + '/commits/' + urllib.parse.quote(ref, safe=''), stage / 'commit.json')
-    sha = json.loads((stage / 'commit.json').read_text())['sha']
+    if re.fullmatch('[0-9a-f]{40}', ref):
+        # A pinned revision needs no unauthenticated GitHub API request.
+        sha = ref
+    else:
+        fetch('https://api.github.com/repos/' + repo + '/commits/' + urllib.parse.quote(ref, safe=''), stage / 'commit.json')
+        sha = json.loads((stage / 'commit.json').read_text())['sha']
     if not re.fullmatch('[0-9a-f]{40}', sha):
         raise RuntimeError('GitHub 返回了无效的提交号。')
     base = 'https://raw.githubusercontent.com/' + repo + '/' + sha + '/'
@@ -124,7 +139,7 @@ try:
     subprocess.run(['bash', '-n', str(stage / 'install.sh')], check=True)
     ast.parse((stage / 'tools/media_unlock.py').read_text())
     subprocess.run(['bash', str(stage / 'media_unlock.sh'), '--help'], check=True, stdout=subprocess.DEVNULL)
-    (stage / 'commit.json').unlink()
+    (stage / 'commit.json').unlink(missing_ok=True)
     (stage / 'VERSION').write_text(sha + '\n')
     release = prefix / 'releases' / sha
     if release.exists():

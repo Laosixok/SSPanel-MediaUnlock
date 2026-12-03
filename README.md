@@ -79,3 +79,5 @@ bash /opt/sspanel-media/current/install.sh --no-configure --cron keep --no-run
 版本 `2026.12.03.1` 修正 AI 及其他平台判定，详见 [逐项审查记录](docs/media-unlock/README.md)。HTTP 与脚本回归测试通过不等同于你的节点已经通过平台真人验证；请在对应出口核验实际登录、对话或播放。
 
 版本 `2026.12.03.2` 修复精简 Linux 的 C／ASCII locale 导致中文帮助检查失败的问题；安装器与检测入口显式启用 Python UTF-8，不修改服务器系统 locale。
+
+下载排查：失败时显示具体下载地址、HTTP 状态和 curl 错误类型。若 api.github.com 返回 403／429，可用 `--ref 完整40位提交号` 跳过版本 API，仍按提交下载并校验全部文件；此参数不绕过 raw.githubusercontent.com 的连接需求。不关闭 TLS 校验。
